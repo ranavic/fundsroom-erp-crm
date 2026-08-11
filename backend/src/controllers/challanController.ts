@@ -1,5 +1,7 @@
 import { Request, Response } from "express";
 import pool from "../db/connection";
+import PDFDocument from "pdfkit";
+
 
 export const createChallan = async (req: Request, res: Response) => {
     const connection = await pool.getConnection();
@@ -258,5 +260,107 @@ export const updateChallanStatus = async (req: Request, res: Response) => {
         connection.release();
         console.error("Error updating challan status:", error);
         return res.status(500).json({ message: "Internal server error while updating status" });
+    }
+};
+
+export const generateInvoice = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const [challanRows] = await pool.query(
+            `SELECT 
+                c.id, c.challan_number, c.customer_id, c.total_quantity, c.status, c.created_at,
+                cu.name AS customer_name, cu.business_name, cu.email AS customer_email, cu.mobile AS customer_mobile, cu.address AS customer_address
+            FROM challans c
+            JOIN customers cu ON c.customer_id = cu.id
+            WHERE c.id = ?`,
+            [id]
+        );
+
+        const challans = challanRows as any[];
+
+        if (challans.length === 0) {
+            return res.status(404).json({ message: "Challan not found" });
+        }
+
+        const challan = challans[0];
+
+        if (challan.status !== "Confirmed") {
+            return res.status(400).json({ message: "Invoices can only be generated for Confirmed challans." });
+        }
+
+        const [itemRows] = await pool.query(
+            `SELECT 
+                ci.product_name_snapshot, ci.product_sku_snapshot, ci.product_price_snapshot, ci.quantity
+            FROM challan_items ci
+            WHERE ci.challan_id = ?`,
+            [id]
+        );
+        const items = itemRows as any[];
+
+        const doc = new PDFDocument({ margin: 50 });
+
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `attachment; filename="Invoice-${challan.challan_number}.pdf"`);
+        
+        doc.pipe(res);
+
+        doc.fontSize(20).text("TAX INVOICE", { align: "center" });
+        doc.moveDown();
+
+        const invoiceNumber = `INV-${challan.challan_number}`;
+        doc.fontSize(12).text(`Invoice Number: ${invoiceNumber}`);
+        doc.text(`Challan Ref: ${challan.challan_number}`);
+        doc.text(`Date: ${new Date(challan.created_at).toLocaleDateString()}`);
+        doc.moveDown();
+
+        doc.text("Billed To:");
+        doc.text(challan.customer_name);
+        doc.text(challan.business_name);
+        doc.text(challan.customer_address);
+        doc.text(`Phone: ${challan.customer_mobile}`);
+        doc.moveDown(2);
+
+        const tableTop = doc.y;
+        doc.font("Helvetica-Bold");
+        doc.text("SKU", 50, tableTop);
+        doc.text("Product", 150, tableTop);
+        doc.text("Price", 350, tableTop, { width: 70, align: "right" });
+        doc.text("Qty", 430, tableTop, { width: 50, align: "right" });
+        doc.text("Total", 490, tableTop, { width: 60, align: "right" });
+        
+        doc.moveTo(50, doc.y + 5).lineTo(550, doc.y + 5).stroke();
+        doc.font("Helvetica");
+
+        let currentY = doc.y + 15;
+        let grandTotal = 0;
+
+        for (const item of items) {
+            const lineTotal = Number(item.product_price_snapshot) * item.quantity;
+            grandTotal += lineTotal;
+
+            doc.text(item.product_sku_snapshot, 50, currentY);
+            doc.text(item.product_name_snapshot, 150, currentY);
+            doc.text(Number(item.product_price_snapshot).toFixed(2), 350, currentY, { width: 70, align: "right" });
+            doc.text(item.quantity.toString(), 430, currentY, { width: 50, align: "right" });
+            doc.text(lineTotal.toFixed(2), 490, currentY, { width: 60, align: "right" });
+            
+            currentY += 20;
+        }
+
+        doc.moveTo(50, currentY + 5).lineTo(550, currentY + 5).stroke();
+        currentY += 15;
+
+        doc.font("Helvetica-Bold");
+        doc.text("Grand Total:", 350, currentY, { width: 130, align: "right" });
+        doc.text(grandTotal.toFixed(2), 490, currentY, { width: 60, align: "right" });
+
+        doc.end();
+
+    } catch (error) {
+        console.error("Error generating invoice:", error);
+        if (!res.headersSent) {
+            return res.status(500).json({ message: "Internal server error while generating invoice" });
+        }
     }
 };
