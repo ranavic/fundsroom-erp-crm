@@ -70,7 +70,7 @@ npm run dev
 ```
 
 ###  Deployment Architecture
-,
+, start
 The application is fully prepared for cloud deployment:
 
 - **Database (Aiven Cloud)**: Hosted on Aiven (MySQL 8). 
