@@ -70,7 +70,7 @@ npm run dev
 ```
 
 ###  Deployment Architecture
-, start hi, this is my demitation of the custom number C product and inventory system. This application provide a customer management provide and inventory tracking sales challenging processing user management reporting and role based access control. This is the
+
 The application is fully prepared for cloud deployment:
 
 - **Database (Aiven Cloud)**: Hosted on Aiven (MySQL 8). 
