@@ -5,6 +5,7 @@ import pool from "./db/connection";
 import authRoutes from "./routes/authRoutes";
 import customerRoutes from "./routes/customerRoutes";
 import productRoutes from "./routes/productRoutes";
+import challanRoutes from "./routes/challanRoutes";
 
 dotenv.config();
 
@@ -16,6 +17,7 @@ app.use(express.json());
 app.use("/auth", authRoutes);
 app.use("/customers", customerRoutes);
 app.use("/products", productRoutes);
+app.use("/challans", challanRoutes);
 
 
 app.get("/", (_req, res) => {

@@ -214,4 +214,4 @@ const updateCustomer = async (req: Request, res: Response) => {
     }
 };
 
-export { createCustomer, getCustomers, getCustomerById, updateCustomer };
+export { createCustomer, getCustomers, getCustomerById, updateCustomer };
