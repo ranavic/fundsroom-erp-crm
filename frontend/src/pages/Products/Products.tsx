@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, AlertTriangle } from 'lucide-react';
 import { usePageTitle } from '../../hooks/usePageTitle';
+import { useAuth } from '../../context/AuthContext';
 import { productApi } from '../../api/productApi';
 import type { Product, StockMovement } from '../../types/product';
 import { Button } from '../../components/common/Button';
@@ -23,6 +24,9 @@ export const Products: React.FC = () => {
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [movementsLoading, setMovementsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'details' | 'stock'>('details');
+
+  const { user } = useAuth();
+  const canEdit = user?.role === 'ADMIN' || user?.role === 'WAREHOUSE';
 
   usePageTitle('Products & Inventory');
 
@@ -90,9 +94,11 @@ export const Products: React.FC = () => {
           <h1 className={styles.pageTitle}>Products & Inventory</h1>
           <p className={styles.pageSubtitle}>{products.length} products · {products.filter(isLowStock).length} low stock</p>
         </div>
-        <Button size="sm" onClick={() => { setSelectedProduct(undefined); setFormOpen(true); }}>
-          <Plus size={16} /> Add Product
-        </Button>
+        {canEdit && (
+          <Button size="sm" onClick={() => { setSelectedProduct(undefined); setFormOpen(true); }}>
+            <Plus size={16} /> Add Product
+          </Button>
+        )}
       </div>
 
       {/* Search */}
@@ -128,7 +134,7 @@ export const Products: React.FC = () => {
                 <th style={{ textAlign: 'right' }}>Unit Price</th>
                 <th style={{ textAlign: 'right' }}>Stock</th>
                 <th style={{ textAlign: 'right' }}>Min Stock</th>
-                <th></th>
+                {canEdit && <th></th>}
               </tr>
             </thead>
             <tbody>
@@ -152,9 +158,11 @@ export const Products: React.FC = () => {
                     </span>
                   </td>
                   <td className={styles.mono} style={{ textAlign: 'right' }}>{p.minimum_stock}</td>
-                  <td>
-                    <button className={styles.editBtn} onClick={e => handleEditClick(p, e)}>Edit</button>
-                  </td>
+                  {canEdit && (
+                    <td>
+                      <button className={styles.editBtn} onClick={e => handleEditClick(p, e)}>Edit</button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -217,7 +225,7 @@ export const Products: React.FC = () => {
                   <div className={styles.detailRow}><span>Category</span><strong>{detailProduct.category}</strong></div>
                   <div className={styles.detailRow}><span>Location</span><strong>{detailProduct.warehouse_location}</strong></div>
                 </div>
-                <Button size="sm" onClick={() => { setDetailOpen(false); setSelectedProduct(detailProduct); setFormOpen(true); }}>Edit Product</Button>
+                {canEdit && <Button size="sm" onClick={() => { setDetailOpen(false); setSelectedProduct(detailProduct); setFormOpen(true); }}>Edit Product</Button>}
               </div>
             )}
 
@@ -229,6 +237,7 @@ export const Products: React.FC = () => {
                   product={detailProduct}
                   movements={movements}
                   onMovementAdded={handleMovementAdded}
+                  canEdit={canEdit}
                 />
               )
             )}

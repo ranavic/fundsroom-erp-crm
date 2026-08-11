@@ -8,10 +8,10 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
   const { user, logout } = useAuth();
 
   const navItems = [
-    { path: '/',          label: 'Dashboard',      icon: <LayoutDashboard size={16} />, end: true },
-    { path: '/customers', label: 'Customers',       icon: <Users size={16} /> },
-    { path: '/products',  label: 'Products',        icon: <Package size={16} /> },
-    { path: '/challans',  label: 'Sales Challans',  icon: <FileText size={16} /> },
+    { path: '/',          label: 'Dashboard',      icon: <LayoutDashboard size={16} />, end: true, show: true },
+    { path: '/customers', label: 'Customers',       icon: <Users size={16} />, show: ['ADMIN', 'SALES'].includes(user?.role || '') },
+    { path: '/products',  label: 'Products',        icon: <Package size={16} />, show: true },
+    { path: '/challans',  label: 'Sales Challans',  icon: <FileText size={16} />, show: true },
   ];
 
   const initials = user?.name
@@ -28,7 +28,7 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       {/* Navigation */}
       <nav className={styles.navSection}>
         <span className={styles.sectionLabel}>Workspace</span>
-        {navItems.map((item) => (
+        {navItems.filter(item => item.show).map((item) => (
           <NavLink
             key={item.path}
             to={item.path}

@@ -11,9 +11,10 @@ interface Props {
   product: Product;
   movements: StockMovement[];
   onMovementAdded: () => void;
+  canEdit?: boolean;
 }
 
-export const StockMovementPanel: React.FC<Props> = ({ product, movements, onMovementAdded }) => {
+export const StockMovementPanel: React.FC<Props> = ({ product, movements, onMovementAdded, canEdit = true }) => {
   const [qty, setQty] = useState('');
   const [type, setType] = useState<'IN' | 'OUT'>('IN');
   const [reason, setReason] = useState('');
@@ -55,7 +56,8 @@ export const StockMovementPanel: React.FC<Props> = ({ product, movements, onMove
   return (
     <div className={styles.panel}>
       {/* Quick movement form */}
-      <div className={styles.formSection}>
+      {canEdit && (
+        <div className={styles.formSection}>
         <h4 className={styles.sectionTitle}>Record Movement</h4>
         <form onSubmit={handleSubmit} className={styles.form}>
           {error && <div className={styles.error}>{error}</div>}
@@ -98,6 +100,7 @@ export const StockMovementPanel: React.FC<Props> = ({ product, movements, onMove
           </Button>
         </form>
       </div>
+      )}
 
       {/* Movement history */}
       <div className={styles.historySection}>

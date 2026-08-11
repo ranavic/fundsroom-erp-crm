@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Download } from 'lucide-react';
 import { usePageTitle } from '../../hooks/usePageTitle';
+import { useAuth } from '../../context/AuthContext';
 import { challanApi } from '../../api/challanApi';
 import type { Challan, ChallanDetail, ChallanStatus } from '../../types/challan';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -21,6 +22,9 @@ export const Challans: React.FC = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [statusUpdating, setStatusUpdating] = useState(false);
   const [statusError, setStatusError] = useState('');
+
+  const { user } = useAuth();
+  const canCreate = user?.role === 'ADMIN' || user?.role === 'SALES';
 
   usePageTitle('Sales Challans');
 
@@ -95,9 +99,11 @@ export const Challans: React.FC = () => {
           <h1 className={styles.pageTitle}>Sales Challans</h1>
           <p className={styles.pageSubtitle}>{challans.length} records</p>
         </div>
-        <Button size="sm" onClick={() => setCreateOpen(true)}>
-          <Plus size={16} /> New Challan
-        </Button>
+        {canCreate && (
+          <Button size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus size={16} /> New Challan
+          </Button>
+        )}
       </div>
 
       {/* Filter */}
@@ -120,7 +126,7 @@ export const Challans: React.FC = () => {
       ) : challans.length === 0 ? (
         <div className={styles.emptyState}>
           <p>No challans found.</p>
-          {!statusFilter && <Button size="sm" onClick={() => setCreateOpen(true)}>Create first challan</Button>}
+          {!statusFilter && canCreate && <Button size="sm" onClick={() => setCreateOpen(true)}>Create first challan</Button>}
         </div>
       ) : (
         <div className={styles.tableWrapper}>
@@ -231,7 +237,7 @@ export const Challans: React.FC = () => {
             {statusError && <div className={styles.statusError}>{statusError}</div>}
 
             <div className={styles.actions}>
-              {detail.status === 'Draft' && (
+              {canCreate && detail.status === 'Draft' && (
                 <>
                   <Button
                     size="sm"

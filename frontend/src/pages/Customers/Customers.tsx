@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { usePageTitle } from '../../hooks/usePageTitle';
+import { useAuth } from '../../context/AuthContext';
 import { customerApi } from '../../api/customerApi';
 import type { Customer } from '../../types/customer';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -20,6 +21,9 @@ export const Customers: React.FC = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | undefined>(undefined);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailCustomer, setDetailCustomer] = useState<Customer | undefined>(undefined);
+
+  const { user } = useAuth();
+  const canEdit = user?.role === 'ADMIN' || user?.role === 'SALES';
 
   usePageTitle('Customers');
 
@@ -71,9 +75,11 @@ export const Customers: React.FC = () => {
           <h1 className={styles.pageTitle}>Customers</h1>
           <p className={styles.pageSubtitle}>{customers.length} records</p>
         </div>
-        <Button onClick={handleAddClick} size="sm">
-          <Plus size={16} /> Add Customer
-        </Button>
+        {canEdit && (
+          <Button onClick={handleAddClick} size="sm">
+            <Plus size={16} /> Add Customer
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
@@ -108,7 +114,7 @@ export const Customers: React.FC = () => {
       ) : customers.length === 0 ? (
         <div className={styles.emptyState}>
           <p>No customers found.</p>
-          {!search && !statusFilter && (
+          {!search && !statusFilter && canEdit && (
             <Button size="sm" onClick={handleAddClick}>Add your first customer</Button>
           )}
         </div>
@@ -122,7 +128,7 @@ export const Customers: React.FC = () => {
                 <th>Mobile</th>
                 <th>Status</th>
                 <th>Follow-up</th>
-                <th></th>
+                {canEdit && <th></th>}
               </tr>
             </thead>
             <tbody>
@@ -142,14 +148,16 @@ export const Customers: React.FC = () => {
                       ? new Date(c.follow_up_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                       : <span className={styles.none}>—</span>}
                   </td>
-                  <td>
-                    <button
-                      className={styles.editBtn}
-                      onClick={(e) => handleEditClick(c, e)}
-                    >
-                      Edit
-                    </button>
-                  </td>
+                  {canEdit && (
+                    <td>
+                      <button
+                        className={styles.editBtn}
+                        onClick={(e) => handleEditClick(c, e)}
+                      >
+                        Edit
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -197,11 +205,13 @@ export const Customers: React.FC = () => {
                 <p>{detailCustomer.notes}</p>
               </div>
             )}
-            <div className={styles.detailActions}>
-              <Button size="sm" onClick={() => { setDetailOpen(false); setSelectedCustomer(detailCustomer); setDrawerOpen(true); }}>
-                Edit Customer
-              </Button>
-            </div>
+            {canEdit && (
+              <div className={styles.detailActions}>
+                <Button size="sm" onClick={() => { setDetailOpen(false); setSelectedCustomer(detailCustomer); setDrawerOpen(true); }}>
+                  Edit Customer
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </Drawer>
